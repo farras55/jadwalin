@@ -581,9 +581,9 @@
                                         </span>
                                     </div>
                                     <span class="text-xs font-bold" :class="swapType === 'transfer' ? 'text-slate-900' : 'text-slate-700'">
-                                        Serahkan Saja (1-Arah)
+                                        Transfer Shift (1 Arah)
                                     </span>
-                                    <span class="text-[10px] text-slate-500 mt-0.5">Penyerahan tanpa barter balik.</span>
+                                    <span class="text-[10px] text-slate-500 mt-0.5">Rekan mengambil shift Anda. Anda tidak mengambil shift pengganti.</span>
                                 </label>
 
                                 <label
@@ -602,9 +602,9 @@
                                         </span>
                                     </div>
                                     <span class="text-xs font-bold" :class="swapType === 'exchange' ? 'text-slate-900' : 'text-slate-700'">
-                                        Tukar Jadwal (2-Arah)
+                                        Tukar Shift (2 Arah)
                                     </span>
-                                    <span class="text-[10px] text-slate-500 mt-0.5">Barter 2-arah antar jadwal.</span>
+                                    <span class="text-[10px] text-slate-500 mt-0.5">Anda dan rekan saling bertukar jadwal. Pilih satu shift dari masing-masing pihak.</span>
                                 </label>
                             </div>
                         </div>

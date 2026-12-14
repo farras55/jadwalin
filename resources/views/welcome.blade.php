@@ -1361,7 +1361,7 @@
                         <ul class="mt-4 space-y-2 text-xs text-brand-text/90 pt-3 border-t border-brand-border/70">
                             <li class="flex items-center gap-2">
                                 <i data-lucide="check" class="w-4 h-4 text-emerald-500 shrink-0"></i>
-                                <span>Clock-in &amp; clock-out langsung sesuai shift aktif</span>
+                                <span>Clock-in GPS radius kantor &amp; shift aktif</span>
                             </li>
                             <li class="flex items-center gap-2">
                                 <i data-lucide="check" class="w-4 h-4 text-emerald-500 shrink-0"></i>
@@ -1428,7 +1428,7 @@
                             </li>
                             <li class="flex items-center gap-2">
                                 <i data-lucide="check" class="w-4 h-4 text-emerald-500 shrink-0"></i>
-                                <span>Arsip riwayat timesheet per periode bulan &amp; tahun</span>
+                                <span>Ekspor laporan resmi ke format Excel &amp; PDF</span>
                             </li>
                         </ul>
                     </div>
@@ -2126,7 +2126,7 @@
                 <div class="bg-brand-bg/60 p-4 rounded-2xl text-xs space-y-2.5 text-brand-text">
                     <p class="font-bold text-brand-primary">Alur Presensi 3 Langkah:</p>
                     <div class="space-y-2 text-[#7C7896]">
-                        <p><strong class="text-brand-text">1. Validasi Jadwal Shift:</strong> Sistem memeriksa penugasan shift aktif karyawan pada hari ini sebelum mengizinkan proses clock-in.</p>
+                        <p><strong class="text-brand-text">1. Validasi Jadwal &amp; Radius GPS:</strong> Sistem memeriksa penugasan shift aktif dan memvalidasi radius koordinat kantor sebelum mengizinkan proses clock-in.</p>
                         <p><strong class="text-brand-text">2. Toleransi Grace Period:</strong> Jika staf hadir melewati batas toleransi keterlambatan perusahaan (misal: 15 menit), sistem otomatis mencatat status terlambat beserta jumlah menitnya.</p>
                         <p><strong class="text-brand-text">3. Clock-Out &amp; Hitung Jam:</strong> Saat clock-out, total durasi kerja dihitung otomatis dan dipisahkan menjadi jam reguler dan jam lembur.</p>
                     </div>
@@ -2152,7 +2152,7 @@
                     <div class="space-y-2 text-[#7C7896]">
                         <p><strong class="text-brand-text">1. Agregasi Otomatis:</strong> Data clock-in dan clock-out harian diakumulasikan secara sistematis ke rekap bulanan karyawan.</p>
                         <p><strong class="text-brand-text">2. Pemisahan Jam Reguler &amp; Lembur:</strong> Sistem memisahkan jam reguler dan jam lembur sesuai batasan jam kerja standar.</p>
-                        <p><strong class="text-brand-text">3. Arsip Periode Kerja:</strong> Data tersimpan rapi per bulan dan tahun untuk memudahkan peninjauan kinerja dan evaluasi jadwal operasional.</p>
+                        <p><strong class="text-brand-text">3. Ekspor Siap Payroll:</strong> Data tersimpan rapi per bulan dan tahun serta dapat diekspor langsung ke format Excel dan PDF siap setor ke Payroll.</p>
                     </div>
                 </div>
             </div>
@@ -2871,7 +2871,7 @@
 
             <div class="mt-6 flex flex-col gap-2.5">
                 <a href="{{ route('login') }}" class="w-full py-3 rounded-2xl bg-brand-primary hover:bg-brand-hover text-white font-bold text-xs transition-colors shadow-md">
-                    Lanjutkan ke Pendaftaran / Workspace
+                    Masuk ke Workspace
                 </a>
                 <button type="button" @click="selectedPlanModal = null" class="w-full py-2.5 rounded-2xl border border-brand-border text-xs font-semibold text-[#7C7896] hover:bg-slate-50">
                     Pilih Paket Lain

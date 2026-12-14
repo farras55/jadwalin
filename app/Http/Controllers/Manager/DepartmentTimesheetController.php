@@ -38,15 +38,14 @@ class DepartmentTimesheetController extends Controller
         $baseQuery = $this->filteredAssignmentsQuery($manager, $from, $to, $selectedDepartmentId);
 
         // Agregasi di level database (SQL SUM & COUNT) tanpa memuat seluruh baris ke memori
-        $totalRegularHours = round((float) (clone $baseQuery)->sum('regular_hours'), 2);
-        $totalOvertimeHours = round((float) (clone $baseQuery)->sum('overtime_hours'), 2);
-        $totalShifts = (int) (clone $baseQuery)->count();
-        $attendedShifts = (int) (clone $baseQuery)
-            ->where(function ($q) {
-                $q->whereNotNull('clock_in_time')
-                    ->orWhereIn('status', ['present', 'late', 'completed']);
-            })
-            ->count();
+        $attended = (clone $baseQuery)->where(function (Builder $query): void {
+            $query->whereNotNull('clock_in_time')
+                ->orWhereIn('status', ['present', 'late', 'completed']);
+        });
+        $totalRegularHours = round((float) (clone $attended)->sum('regular_hours'), 2);
+        $totalOvertimeHours = round((float) (clone $attended)->sum('overtime_hours'), 2);
+        $totalShifts = $baseQuery->count();
+        $attendedShifts = $attended->count();
 
         $attendanceRate = $totalShifts > 0
             ? round(($attendedShifts / $totalShifts) * 100, 1)

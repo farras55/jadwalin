@@ -1,4 +1,5 @@
 <section x-data="{
+    photoError: '',
     photoName: null,
     photoPreview: null
 }">
@@ -57,10 +58,19 @@
                            accept="image/png, image/jpeg, image/jpg, image/webp"
                            x-on:change="
                                 if ($refs.photo.files.length > 0) {
-                                    photoName = $refs.photo.files[0].name;
+                                    photoError = '';
+                                    const photo = $refs.photo.files[0];
+                                    if (photo.size > 2 * 1024 * 1024) {
+                                        photoError = 'Foto melebihi 2 MB. Pilih foto yang lebih kecil.';
+                                        photoPreview = null;
+                                        photoName = null;
+                                        $refs.photo.value = '';
+                                        return;
+                                    }
+                                    photoName = photo.name;
                                     const reader = new FileReader();
                                     reader.onload = (e) => {
-                                        photoPreview = e.target.result;
+                                        if ($refs.photo.files[0] === photo) photoPreview = e.target.result;
                                     };
                                     reader.readAsDataURL($refs.photo.files[0]);
                                 }
@@ -87,6 +97,7 @@
                     <p class="text-[11px] text-slate-500">
                         Format yang didukung: JPG, PNG, atau WEBP. Ukuran file maksimal <strong>2MB</strong>.
                     </p>
+                    <p role="alert" x-show="photoError" x-text="photoError" class="mt-1 text-xs font-semibold text-red-600"></p>
                     <x-input-error class="mt-1" :messages="$errors->get('profile_photo')" />
                 </div>
             </div>

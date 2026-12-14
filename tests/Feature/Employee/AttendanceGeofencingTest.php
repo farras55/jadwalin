@@ -72,6 +72,30 @@ class AttendanceGeofencingTest extends TestCase
         ]);
     }
 
+    public function test_clock_in_accepts_a_distance_equal_to_the_100_metre_radius(): void
+    {
+        $response = $this->actingAs($this->employee)
+            ->post(route('employee.attendance.clock-in'), [
+                'latitude' => -6.176292,
+                'longitude' => 106.827153,
+            ]);
+
+        $response->assertSessionHas('success');
+        $this->assertNotNull($this->assignment->refresh()->clock_in_time);
+    }
+
+    public function test_clock_in_one_metre_outside_the_radius_does_not_record_attendance(): void
+    {
+        $response = $this->actingAs($this->employee)
+            ->post(route('employee.attendance.clock-in'), [
+                'latitude' => -6.176302,
+                'longitude' => 106.827153,
+            ]);
+
+        $response->assertSessionHas('error', 'Anda berada di luar radius kantor.');
+        $this->assertNull($this->assignment->refresh()->clock_in_time);
+    }
+
     /**
      * Test normal clock-in when inside office radius.
      */

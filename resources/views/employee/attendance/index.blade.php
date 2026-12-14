@@ -1187,7 +1187,7 @@
                             </span>
                             <p class="leading-relaxed text-[11.5px]">
                                 <strong class="font-bold text-slate-900">Jendela Masuk:</strong> 
-                                Pencatatan masuk dapat dilakukan mulai H-15 menit sebelum jam kerja dimulai.
+                                Pencatatan masuk dapat dilakukan mulai 60 menit sebelum jam kerja dimulai.
                             </p>
                         </div>
 
@@ -1458,7 +1458,7 @@
                             </div>
                             <div>
                                 <h4 class="font-bold text-slate-900 text-xs mb-0.5">2. Waktu Clock-In &amp; Toleransi</h4>
-                                <p>Clock-In dapat dilakukan mulai 15 menit sebelum jam mulai shift hingga maksimal {{ $toleranceMin }} menit setelah jam mulai shift (masa toleransi). Keterlambatan lebih dari {{ $toleranceMin }} menit akan tercatat sebagai status Terlambat.</p>
+                                <p>Clock-In dapat dilakukan mulai 60 menit sebelum shift dimulai hingga shift berakhir. Keterlambatan lebih dari {{ $toleranceMin }} menit setelah jam mulai akan tercatat sebagai status Terlambat.</p>
                             </div>
                             <div>
                                 <h4 class="font-bold text-slate-900 text-xs mb-0.5">3. Verifikasi Kehadiran Karyawan</h4>

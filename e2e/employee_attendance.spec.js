@@ -1,5 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
+import { prepareAttendance } from './roster-fixtures';
 
 /**
  * ============================================================================
@@ -43,94 +44,41 @@ test.describe('Modul Karyawan: Presensi & Absensi Mandiri (Attendance)', () => {
     await expect(page.getByRole('heading', { name: /Riwayat Kehadiran/i })).toBeVisible();
   });
 
-  /**
-   * Skenario 2: Translasi test_employee_can_clock_in_on_time_marked_as_present & test_employee_cannot_double_clock_in
-   * PHPUnit: POST route('employee.attendance.clock-in') -> assertSessionHas('success') -> status: 'present'
-   */
-  test('TC-ATT-02: Karyawan melakukan Clock-In dan dicegah melakukan double Clock-In', async ({ page }) => {
-    await loginAsEmployee(page);
-    await page.goto('/employee/attendance');
-
-    const clockInBtn = page.locator('#btn-clock-in');
-    const clockOutBtn = page.locator('#btn-clock-out');
-
-    // Jika belum clock-in, tombol Clock-In harus tampil
-    if (await clockInBtn.isVisible()) {
-      await clockInBtn.click();
-
-      // Assertion UI: Notifikasi flash sukses atau perubahan status aktif
-      await expect(page).toHaveURL(/\/employee\/attendance/);
-      // Status berubah menjadi sedang bekerja atau tombol clock-out aktif
-      await expect(page.locator('#btn-clock-out').or(page.getByText(/Sedang Bekerja|Clock-In Berhasil/i)).first()).toBeVisible();
-    }
-
-    // Uji percobaan double Clock-In via direct request:
-    // Translasi: test_employee_cannot_double_clock_in -> assertSessionHas('error', 'Anda sudah melakukan clock-in hari ini.')
-    const csrfToken = await page.locator('meta[name="csrf-token"]').getAttribute('content');
-    const doubleResponse = await page.request.post('/employee/attendance/clock-in', {
-      headers: {
-        'X-Requested-With': 'XMLHttpRequest',
-        'X-CSRF-TOKEN': csrfToken || '',
-      },
+  async function submitRejectedAction(page, action, message) {
+    const token = await page.locator('meta[name="csrf-token"]').getAttribute('content');
+    const response = await page.request.post('/employee/attendance/' + action, {
+      headers: { 'X-CSRF-TOKEN': token || '', Referer: page.url() },
       maxRedirects: 0,
     });
+    expect(response.status()).toBe(302);
+    await page.reload();
+    await expect(page.getByText(message).first()).toBeVisible();
+  }
 
-    // Server menolak atau mengembalikan respons redirect dengan flash error (atau 419 jika CSRF dicek ketat)
-    expect([200, 302, 419]).toContain(doubleResponse.status());
-  });
-
-  /**
-   * Skenario 3: Translasi test_employee_can_clock_out_and_work_hours_calculated
-   * PHPUnit: POST route('employee.attendance.clock-out') -> assertSessionHas('success')
-   */
-  test('TC-ATT-03: Karyawan yang sedang bekerja dapat melakukan Clock-Out untuk mengakhiri shift', async ({ page }) => {
+  test('TC-ATT-02: Clock-in berhasil dan percobaan kedua ditolak', async ({ page, baseURL }) => {
+    await prepareAttendance(baseURL);
     await loginAsEmployee(page);
     await page.goto('/employee/attendance');
-
-    const clockOutBtn = page.locator('#btn-clock-out');
-
-    // Jika karyawan sedang dalam mode bekerja (working mode)
-    if (await clockOutBtn.isVisible()) {
-      await clockOutBtn.click();
-
-      // Assertion UI: Sesi kerja selesai
-      await expect(page).toHaveURL(/\/employee\/attendance/);
-      await expect(page.getByText(/Clock-Out Berhasil|berhasil|Selesai/i).first()).toBeVisible();
-    } else {
-      // Jika saat ini belum clock-in, lakukan clock-in terlebih dahulu lalu clock-out
-      const clockInBtn = page.locator('#btn-clock-in');
-      if (await clockInBtn.isVisible()) {
-        await clockInBtn.click();
-        await page.waitForLoadState('networkidle');
-        const activeClockOutBtn = page.locator('#btn-clock-out');
-        if (await activeClockOutBtn.isVisible()) {
-          await activeClockOutBtn.click();
-          await expect(page).toHaveURL(/\/employee\/attendance/);
-        }
-      }
-    }
+    await page.locator('#btn-clock-in').click();
+    await expect(page.locator('#btn-clock-out')).toBeVisible();
+    await submitRejectedAction(page, 'clock-in', 'Anda sudah melakukan clock-in hari ini.');
   });
 
-  /**
-   * Skenario 4: Translasi test_employee_cannot_clock_out_without_clocking_in
-   * PHPUnit: POST clock-out tanpa shift clock-in aktif -> assertSessionHas('error', 'Anda belum melakukan clock-in.')
-   */
-  test('TC-ATT-04: Karyawan tidak dapat melakukan Clock-Out jika belum melakukan Clock-In', async ({ page }) => {
+  test('TC-ATT-03: Karyawan melakukan clock-in lalu clock-out', async ({ page, baseURL }) => {
+    await prepareAttendance(baseURL);
     await loginAsEmployee(page);
     await page.goto('/employee/attendance');
-
-    const csrfToken = await page.locator('meta[name="csrf-token"]').getAttribute('content');
-    // Percobaan request POST clock-out secara langsung ketika tidak ada shift aktif
-    const response = await page.request.post('/employee/attendance/clock-out', {
-      headers: {
-        'X-Requested-With': 'XMLHttpRequest',
-        'X-CSRF-TOKEN': csrfToken || '',
-      },
-      maxRedirects: 0,
-    });
-
-    // Request ditangani dengan redirect atau flash error pesan validasi
-    expect([200, 302, 400, 419, 422]).toContain(response.status());
+    await page.locator('#btn-clock-in').click();
+    await page.locator('#btn-clock-out').click();
+    await expect(page.getByText(/Clock-Out Berhasil|berhasil melakukan clock-out|Shift Selesai/i).first()).toBeVisible();
+    await expect(page.locator('#btn-clock-out')).toHaveCount(0);
   });
 
+  test('TC-ATT-04: Clock-out tanpa clock-in ditolak', async ({ page, baseURL }) => {
+    await prepareAttendance(baseURL);
+    await loginAsEmployee(page);
+    await page.goto('/employee/attendance');
+    await expect(page.locator('#btn-clock-in')).toBeVisible();
+    await submitRejectedAction(page, 'clock-out', 'Anda belum melakukan clock-in.');
+  });
 });

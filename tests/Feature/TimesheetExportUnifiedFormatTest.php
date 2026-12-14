@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\TimesheetExportService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Tests\TestCase;
 
 class TimesheetExportUnifiedFormatTest extends TestCase
@@ -195,6 +196,23 @@ class TimesheetExportUnifiedFormatTest extends TestCase
 
         // 7. Baris TOTAL tersedia di footer
         $this->assertStringContainsString('<b>TOTAL</b>', $html);
+    }
+
+    public function test_manager_export_excludes_scheduled_hours_when_nobody_has_clocked_in(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-25 18:00:00'));
+        $shift = Shift::factory()->for($this->company)->for($this->departmentA)->published()->create();
+        ShiftAssignment::factory()->for($this->company)->for($shift)->for($this->staffA, 'user')->create([
+            'regular_hours' => 8,
+            'status' => 'scheduled',
+        ]);
+        $request = Request::create('/', 'GET', ['month' => 11, 'year' => 2026]);
+
+        $data = app(TimesheetExportService::class)->getTimesheetData($this->managerA, $request);
+
+        $this->assertSame(1, $data['totalMetrics']->total_scheduled_shifts);
+        $this->assertSame(0, $data['totalMetrics']->total_attendance_shifts);
+        $this->assertSame(0.0, $data['totalMetrics']->total_regular_hours);
     }
 
     /**

@@ -92,11 +92,9 @@ test.describe('Modul Autentikasi & Profil Pengguna (Auth & Profile)', () => {
     // Buka rute konfirmasi kata sandi
     await page.goto('/confirm-password');
 
-    // Jika sistem mengarahkan ke form konfirmasi
-    if (page.url().includes('confirm-password')) {
-      await expect(page.locator('input#password')).toBeVisible();
-      await expect(page.getByRole('button', { name: /Confirm|Konfirmasi/i })).toBeVisible();
-    }
+    // Form konfirmasi harus dirender
+    await expect(page.locator('input#password')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Confirm|Konfirmasi/i })).toBeVisible();
   });
 
   // --------------------------------------------------------------------------
@@ -124,7 +122,7 @@ test.describe('Modul Autentikasi & Profil Pengguna (Auth & Profile)', () => {
     await expect(page.getByRole('heading', { name: /Hapus Akun/i })).toBeVisible();
   });
 
-  test('TC-PROF-02: Pengguna dapat memperbarui nama dan nomor telepon profil', async ({ page }) => {
+  test('TC-PROF-02: Pengguna dapat memperbarui nomor telepon profil', async ({ page }) => {
     await loginAsEmployee(page);
     await page.goto('/profile');
 
@@ -132,16 +130,14 @@ test.describe('Modul Autentikasi & Profil Pengguna (Auth & Profile)', () => {
 
     // Isi formulir profil
     const phoneInput = page.locator('input#phone_number');
-    if (await phoneInput.isVisible()) {
-      await phoneInput.fill(updatedPhone);
+    await phoneInput.fill(updatedPhone);
 
-      // Simpan perubahan profil
-      const saveBtn = page.locator('form', { has: phoneInput }).getByRole('button', { name: /Simpan|Save/i });
-      await saveBtn.click();
+    // Simpan perubahan profil
+    const saveBtn = page.locator('form', { has: phoneInput }).getByRole('button', { name: /Simpan|Save/i });
+    await saveBtn.click();
 
-      // Verifikasi indikator tersimpan / notifikasi sukses
-      await expect(page.getByText(/Tersimpan|Saved|berhasil disimpan|Profil berhasil diperbarui/i).first()).toBeVisible();
-    }
+    // Verifikasi indikator tersimpan / notifikasi sukses
+    await expect(page.getByText(/Tersimpan|Saved|berhasil disimpan|Profil berhasil diperbarui/i).first()).toBeVisible();
   });
 
   test('TC-PROF-03: Validasi nomor telepon tidak valid ditolak', async ({ page }) => {
@@ -149,15 +145,12 @@ test.describe('Modul Autentikasi & Profil Pengguna (Auth & Profile)', () => {
     await page.goto('/profile');
 
     const phoneInput = page.locator('input#phone_number');
-    if (await phoneInput.isVisible()) {
-      await phoneInput.fill('bukan-nomor-telepon-asli');
+    await phoneInput.fill('bukan-nomor-telepon-asli');
 
-      const saveBtn = page.locator('form', { has: phoneInput }).getByRole('button', { name: /Simpan|Save/i });
-      await saveBtn.click();
+    const saveBtn = page.locator('form', { has: phoneInput }).getByRole('button', { name: /Simpan|Save/i });
+    await saveBtn.click();
 
-      // Verifikasi pesan error validasi muncul di dalam form profil (ul/p/span text-red-600)
-      await expect(page.locator('form', { has: phoneInput }).locator('ul.text-red-600, p.text-red-600, span.text-red-600').first()).toBeVisible();
-    }
+    await expect(page.getByText(/Format nomor HP tidak valid/)).toBeVisible();
   });
 
   test('TC-PROF-04: Pengubahan kata sandi menolak jika kata sandi saat ini salah', async ({ page }) => {
@@ -168,17 +161,23 @@ test.describe('Modul Autentikasi & Profil Pengguna (Auth & Profile)', () => {
     const newPasswordInput = page.locator('input#update_password_password');
     const confirmPasswordInput = page.locator('input#update_password_password_confirmation');
 
-    if (await currentPasswordInput.isVisible()) {
-      await currentPasswordInput.fill('passwordLamaSalahTotal');
-      await newPasswordInput.fill('passwordBaru12345');
-      await confirmPasswordInput.fill('passwordBaru12345');
+    await currentPasswordInput.fill('passwordLamaSalahTotal');
+    await newPasswordInput.fill('passwordBaru12345');
+    await confirmPasswordInput.fill('passwordBaru12345');
 
-      const submitBtn = page.locator('form', { has: currentPasswordInput }).getByRole('button', { name: /Perbarui Sandi|Simpan|Save/i });
-      await submitBtn.click();
+    const submitBtn = page.locator('form', { has: currentPasswordInput }).getByRole('button', { name: /Perbarui Sandi|Simpan|Save/i });
+    await submitBtn.click();
 
-      // Verifikasi pesan error kata sandi saat ini tidak cocok
-      await expect(page.locator('form', { has: currentPasswordInput }).locator('.text-red-600').first()).toBeVisible();
-    }
+    // Verifikasi pesan error kata sandi saat ini tidak cocok
+    await expect(page.locator('form', { has: currentPasswordInput }).locator('.text-red-600').first()).toBeVisible();
   });
 
+  test('TC-PROF-05: Foto lebih dari 2 MB ditolak sebelum pengiriman', async ({ page }) => {
+    await loginAsEmployee(page);
+    await page.goto('/profile');
+    const input = page.locator('#profile_photo');
+    await input.setInputFiles({ name: 'besar.jpg', mimeType: 'image/jpeg', buffer: Buffer.alloc(2097153) });
+    await expect(page.getByText('Foto melebihi 2 MB. Pilih foto yang lebih kecil.')).toBeVisible();
+    await expect(input).toHaveValue('');
+  });
 });

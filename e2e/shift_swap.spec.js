@@ -48,11 +48,9 @@ test.describe('Modul Shift Swap: Alur Tukar & Serah Shift (PBL-22)', () => {
 
     // Verifikasi Tombol Buka Modal Buat Pengajuan
     const newSwapBtn = page.getByRole('button', { name: /Ajukan Tukar Shift/i }).first();
-    if (await newSwapBtn.isVisible()) {
-      await newSwapBtn.click();
-      await expect(page.getByRole('heading', { name: /Ajukan Tukar \/ Serah Shift/i })).toBeVisible();
-      await expect(page.getByLabel(/Alasan/i).or(page.locator('textarea[name="reason"]'))).toBeVisible();
-    }
+    await newSwapBtn.click();
+    await expect(page.getByRole('heading', { name: /Ajukan Tukar \/ Serah Shift/i })).toBeVisible();
+    await expect(page.getByLabel(/Alasan/i).or(page.locator('textarea[name="reason"]'))).toBeVisible();
   });
 
   test('TC-SWP-02: Manajer dapat melihat halaman persetujuan tukar shift', async ({ page }) => {

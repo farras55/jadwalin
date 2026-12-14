@@ -173,6 +173,34 @@ class ShiftSwapTest extends TestCase
         ]);
     }
 
+    public function test_employee_can_request_a_sunday_transfer_to_an_available_teammate(): void
+    {
+        $sunday = now()->next(Carbon::SUNDAY);
+        $this->shift1->update([
+            'start_time' => $sunday->copy()->setTime(8, 0),
+            'end_time' => $sunday->copy()->setTime(16, 0),
+        ]);
+
+        $response = $this->actingAs($this->employeeA)->post(route('employee.swaps.request'), [
+            'swap_type' => 'transfer',
+            'shift_assignment_id' => $this->assignmentA->id,
+            'target_user_id' => $this->employeeB->id,
+            'reason' => 'Berhalangan pada hari Minggu.',
+        ]);
+
+        $response->assertRedirectToRoute('employee.swaps')->assertSessionHas('success');
+        $this->assertDatabaseHas('shift_swaps', [
+            'shift_assignment_id' => $this->assignmentA->id,
+            'target_user_id' => $this->employeeB->id,
+            'status' => 'pending_target',
+            'swap_type' => 'transfer',
+        ]);
+        $this->assertDatabaseHas('notifications', [
+            'user_id' => $this->employeeB->id,
+            'type' => 'shift_swap_request',
+        ]);
+    }
+
     /**
      * Skenario Uji 2:
      * Karyawan dapat mengajukan pertukaran jadwal 2-arah (Two-Way Mutual Exchange / Barter)

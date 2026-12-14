@@ -49,7 +49,7 @@
                 <span class="text-slate-900 font-medium">Workspace Staf</span>
             </div>
             <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-                Terminal Shift &amp; Presensi
+                Jadwal Kerja &amp; Presensi
             </h1>
             <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
                 Status jadwal hari ini, batas kapasitas jam kerja pekanan, dan shift terbuka.

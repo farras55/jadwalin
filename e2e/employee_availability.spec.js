@@ -145,18 +145,16 @@ test.describe('Modul Karyawan: Ketersediaan Waktu (Availability & Auto-Buffer)',
    * Skenario 5: Translasi test_employee_can_delete_pending_availability_only & test_employee_cannot_delete_another_users_availability
    * PHPUnit: DELETE route('employee.availability.destroy', $availability) -> assertDatabaseMissing
    */
-  test('TC-AVL-05: Karyawan dapat membatalkan halangan berstatus pending dan dilarang menghapus milik orang lain', async ({ page }) => {
+  test('TC-AVL-05: Karyawan dapat membatalkan halangan berstatus pending dan ditolak untuk ID yang tidak ada', async ({ page }) => {
     await loginAsEmployee(page);
 
     await page.goto('/employee/availability');
 
     // Cari tombol aksi Hapus / Batalkan pada riwayat halangan yang pending
     const cancelBtn = page.getByRole('button', { name: /Batalkan|Hapus/i }).first();
-    if (await cancelBtn.isVisible()) {
-      page.once('dialog', dialog => dialog.accept());
-      await cancelBtn.click();
-      await expect(page.getByText(/berhasil dibatalkan|berhasil dihapus/i).first()).toBeVisible();
-    }
+    page.once('dialog', dialog => dialog.accept());
+    await cancelBtn.click();
+    await expect(page.getByText(/berhasil dibatalkan|berhasil dihapus/i).first()).toBeVisible();
 
     // Uji percobaan menghapus ID asing via direct request:
     // Translasi: test_employee_cannot_delete_another_users_availability -> assertForbidden (403)
@@ -169,8 +167,8 @@ test.describe('Modul Karyawan: Ketersediaan Waktu (Availability & Auto-Buffer)',
       },
     });
 
-    // Harus ditolak dengan status 403 atau 404 (atau 419 jika CSRF dicek ketat)
-    expect([403, 404, 419]).toContain(response.status());
+    // Harus ditolak dengan status 403 atau 404
+    expect([403, 404]).toContain(response.status());
   });
 
 });

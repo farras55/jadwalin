@@ -580,7 +580,7 @@ class OpenShiftController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($claim, $manager) {
+            $approved = DB::transaction(function () use ($claim, $manager): bool {
                 $lockedClaim = OpenShiftClaim::where('id', $claim->id)->lockForUpdate()->firstOrFail();
                 $lockedShift = Shift::where('id', $lockedClaim->shift_id)->lockForUpdate()->firstOrFail();
 
@@ -595,7 +595,8 @@ class OpenShiftController extends Controller
                         'status' => 'rejected',
                         'approved_by' => $manager->id,
                     ]);
-                    abort(409, 'Kuota shift terbuka ini sudah penuh. Permohonan ditolak.');
+
+                    return false;
                 }
 
                 // Validasi ulang bentrok jadwal karyawan sebelum menerbitkan assignment baru
@@ -629,9 +630,15 @@ class OpenShiftController extends Controller
                 if (($currentAssignments + 1) >= $lockedShift->quota) {
                     $lockedShift->update(['is_open_shift' => false]);
                 }
+
+                return true;
             });
         } catch (HttpException $e) {
             return back()->with('error', $e->getMessage());
+        }
+
+        if (! $approved) {
+            return back()->with('error', 'Kuota shift terbuka ini sudah penuh. Permohonan ditolak.');
         }
 
         NotificationService::send(
@@ -666,11 +673,24 @@ class OpenShiftController extends Controller
             'rejection_reason' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $claim->update([
-            'status' => 'rejected',
-            'approved_by' => $manager->id,
-            'rejection_reason' => $validated['rejection_reason'] ?? null,
-        ]);
+        $rejected = DB::transaction(function () use ($manager, $claim, $validated): bool {
+            $lockedClaim = OpenShiftClaim::whereKey($claim->id)->lockForUpdate()->firstOrFail();
+            if ($lockedClaim->status !== 'pending_manager') {
+                return false;
+            }
+
+            return $lockedClaim->update([
+                'status' => 'rejected',
+                'approved_by' => $manager->id,
+                'rejection_reason' => $validated['rejection_reason'] ?? null,
+            ]);
+        });
+
+        if (! $rejected) {
+            return back()->with('error', 'Klaim sudah diproses dan tidak dapat ditolak lagi.');
+        }
+
+        $claim->refresh();
 
         $reasonText = ! empty($claim->rejection_reason) ? " Alasan: {$claim->rejection_reason}" : '';
 

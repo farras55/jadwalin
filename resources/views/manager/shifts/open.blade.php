@@ -35,7 +35,7 @@
         class="space-y-6" 
         x-data="{
             activeTab: 'pending',
-            showBroadcastModal: false,
+            showBroadcastModal: {{ Js::from(session('errors')?->any() && ! old('rejection_reason')) }},
             showRejectModal: false,
             rejectClaimId: null,
             rejectEmployeeName: '',
@@ -53,19 +53,19 @@
             closeRejectModal() {
                 this.showRejectModal = false;
             },
-            broadcastSource: 'new',
+            broadcastSource: {{ Js::from(old('broadcast_source', 'new')) }},
             isGlobalManager: {{ $isGlobalManager ? 'true' : 'false' }},
-            broadcastScope: 'department',
+            broadcastScope: {{ Js::from(old('broadcast_scope', 'department')) }},
             filterDeptId: '',
             templates: {{ Js::from($templates) }},
             existingShifts: {{ Js::from($existingUnderstaffedShifts) }},
-            selectedTemplateId: '',
-            selectedExistingShiftId: '',
-            selectedDepartmentId: '{{ $departments->first()?->id ?? '' }}',
-            openSlots: 1,
-            isExistingGlobal: false,
-            startTime: '',
-            endTime: '',
+            selectedTemplateId: {{ Js::from(old('template_id', '')) }},
+            selectedExistingShiftId: {{ Js::from(old('existing_shift_id', '')) }},
+            selectedDepartmentId: {{ Js::from(old('department_id', $departments->first()?->id ?? '')) }},
+            openSlots: {{ Js::from(old('open_slots', 1)) }},
+            isExistingGlobal: {{ Js::from((bool) old('is_global_broadcast')) }},
+            startTime: {{ Js::from(old('start_time', '')) }},
+            endTime: {{ Js::from(old('end_time', '')) }},
             get filteredExistingShifts() {
                 if (!this.filterDeptId) return this.existingShifts;
                 return this.existingShifts.filter(s => s.dept_id == this.filterDeptId);
@@ -525,6 +525,14 @@
                     <form method="POST" action="{{ route('manager.open-shifts.broadcast') }}" class="space-y-4">
                         @csrf
 
+                        @if (session('errors')?->any())
+                            <ul role="alert" class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                                @foreach (session('errors')->all() as $message)
+                                    <li>{{ $message }}</li>
+                                @endforeach
+                            </ul>
+                        @endif
+
                         {{-- 1. Pilihan Sumber Open Shift (Shift Baru vs Shift Kurang Staf) --}}
                         <div>
                             <label class="block text-xs font-bold text-slate-900 uppercase tracking-wider mb-2">
@@ -709,7 +717,7 @@
                                 </label>
                                 <input 
                                     type="text" 
-                                    id="title" 
+                                    id="title" value="{{ old('title') }}"
                                     name="title" 
                                     :disabled="broadcastSource !== 'new'"
                                     :required="broadcastSource === 'new'"
@@ -873,7 +881,7 @@
                                     name="quota" 
                                     min="1" 
                                     max="100" 
-                                    value="2" 
+                                    value="{{ old('quota', 2) }}"
                                     :disabled="broadcastSource !== 'new'"
                                     :required="broadcastSource === 'new'"
                                     class="w-full text-xs md:text-sm rounded-xl border border-slate-300 px-3 py-2.5 focus:border-indigo-600 focus:ring-indigo-600 disabled:bg-slate-100 disabled:text-slate-400"
@@ -884,7 +892,7 @@
                             <div class="flex items-center gap-2 pt-1">
                                 <input 
                                     type="checkbox" 
-                                    id="is_holiday" 
+                                    id="is_holiday" @checked(old('is_holiday'))
                                     name="is_holiday" 
                                     value="1" 
                                     :disabled="broadcastSource !== 'new'"
@@ -903,7 +911,7 @@
                             <label class="block text-xs font-bold text-slate-900 uppercase tracking-wider mb-2">
                                 Metode Alokasi Klaim: <span class="text-red-500">*</span>
                             </label>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" x-data="{ mode: '0' }">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" x-data="{ mode: {{ Js::from((string) old('requires_approval', '0')) }} }">
                                 <label 
                                     class="relative flex flex-col p-3.5 rounded-xl border cursor-pointer transition-all"
                                     :class="mode === '0' ? 'border-indigo-600 bg-indigo-600/5 font-semibold text-indigo-600 shadow-xs' : 'border-slate-200 text-slate-700 hover:bg-slate-50'"

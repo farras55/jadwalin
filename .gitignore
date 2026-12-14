@@ -39,3 +39,17 @@ node_modules/
 /boost.json
 /.agents/
 /scratch/
+
+# Local demo datasets and research artifacts pending review before publication.
+/database/seeders/GazeboVapeCornerSeeder.php
+/database/seeders/data/gazebo_shifts.json
+/docs/ERP_P13P14_SIB3C_Kelompok2.docx
+/docs/Gazebo Vape Corner.xlsx
+/docs/KUESIONER SUS TESTING JADWALIN (Responses) - Form Responses 1.csv
+/docs/KUESIONER SUS TESTING JADWALIN (Responses) - Jawaban.csv
+/docs/LAPORAN ANALISIS SYSTEM USABILITY TESTING.pdf
+/docs/Laporan_Analisis_Pengujian_Jadwalin.docx
+/docs/Laporan_Milestone_2_Kelompok_2_Final.docx
+/docs/Laporan_Software_Testing_SIPALING_IEEE829.docx
+/docs/Revisi Laporan PMPL/
+/docs/screenshots/

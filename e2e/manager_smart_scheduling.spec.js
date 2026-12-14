@@ -1,5 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
+import { prepareDraft } from './roster-fixtures';
 
 /**
  * ============================================================================
@@ -61,58 +62,39 @@ test.describe('Modul Manager: Smart Scheduling Builder (Roster Kerja Tim)', () =
     await expect(globalBadge).toBeVisible();
   });
 
-  /**
-   * Skenario 3: Translasi test_manager_can_publish_draft_shifts
-   * PHPUnit: POST route('manager.shifts.publish') [department_id, week_start] -> assertSessionHas('success')
-   */
-  test('TC-SCH-03: Manager dapat menerbitkan jadwal draf menjadi berstatus resmi (Publish Roster)', async ({ page }) => {
+  test('TC-SCH-03: Manajer menerbitkan satu draf jadwal', async ({ page, baseURL }, testInfo) => {
+    const draft = await prepareDraft(baseURL, testInfo.project.name === 'chromium' ? 40 : 41);
     await loginAsManager(page);
-
-    await page.goto('/manager/shifts');
-
-    // Cari tombol Terbitkan Jadwal jika terdapat shift draf
-    const publishBtn = page.getByRole('button', { name: /Terbitkan Jadwal|Publish/i }).first();
-    if (await publishBtn.isVisible()) {
-      await publishBtn.click();
-
-      // Verifikasi alert sukses publikasi
-      await expect(page.getByText(/Jadwal berhasil diterbitkan|draf berhasil dipublikasikan/i).first()).toBeVisible();
-    }
+    await page.goto(draft.url);
+    const card = page.locator('[data-shift-id="' + draft.id + '"]');
+    await expect(card.getByText('draft', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: /Opsi Penerbitan/ }).click();
+    await page.getByRole('button', { name: 'Ya, Terbitkan Jadwal' }).click();
+    await expect(page.getByText(/Berhasil menerbitkan 1 shift kerja/).first()).toBeVisible();
+    await expect(card).toBeVisible();
+    await expect(card.getByText('published', { exact: true })).toBeVisible();
   });
 
-  /**
-   * Skenario 4: Translasi test_manager_can_update_existing_shift_and_reassign_staff & test_manager_can_delete_existing_shift
-   * PHPUnit: PUT route('manager.shifts.update') & DELETE route('manager.shifts.destroy')
-   */
-  test('TC-SCH-04: Manager dapat mengedit detail shift dan menghapus shift dari roster', async ({ page }) => {
+  test('TC-SCH-04: Manajer mengedit dan menghapus draf khusus pengujian', async ({ page, baseURL }, testInfo) => {
+    const draft = await prepareDraft(baseURL, testInfo.project.name === 'chromium' ? 42 : 43);
     await loginAsManager(page);
-
-    await page.goto('/manager/shifts');
-
-    // Periksa apakah terdapat kartu shift di grid
-    const shiftCard = page.locator('[data-shift-id]').first();
-    if (await shiftCard.isVisible()) {
-      // Klik kartu shift untuk membuka modal edit
-      await shiftCard.click();
-
-      // Modal edit shift terbuka
-      const editModal = page.locator('#modal-edit-shift').or(page.getByRole('heading', { name: /Edit Shift/i }));
-      if (await editModal.isVisible()) {
-        await expect(editModal).toBeVisible();
-        // Tutup modal
-        await page.keyboard.press('Escape');
-      }
-    }
+    await page.goto(draft.url);
+    const card = page.locator('[data-shift-id="' + draft.id + '"]');
+    await card.click();
+    await page.locator('#edit-shift-form input[name=title]').fill('Revisi uji roster');
+    await page.getByRole('button', { name: 'Simpan Perubahan' }).click();
+    await expect(card).toContainText('Revisi uji roster');
+    await card.click();
+    page.once('dialog', dialog => dialog.accept());
+    await page.getByRole('button', { name: 'Hapus Shift', exact: true }).click();
+    await expect(page.getByText(/berhasil dihapus/).first()).toBeVisible();
+    await expect(card).toHaveCount(0);
   });
 
-  /**
-   * Skenario 5: Translasi test_regular_manager_cannot_edit_shift_of_another_department
-   * PHPUnit: PUT ke shift departemen lain -> assertStatus(403)
-   */
-  test('TC-SCH-05: Penolakan akses saat Manager mencoba memodifikasi shift di luar kewenangan (403 Forbidden)', async ({ page }) => {
+  test('TC-SCH-05: Permintaan edit ID shift yang tidak ada ditolak', async ({ page }) => {
     await loginAsManager(page);
 
-    // Percobaan PUT ke shift ID departemen lain / tidak berhak
+    // Percobaan PUT ke shift yang tidak ada
     const foreignShiftId = 999999;
     const csrfToken = await page.locator('meta[name="csrf-token"]').getAttribute('content');
     const response = await page.request.put(`/manager/shifts/${foreignShiftId}`, {
@@ -128,8 +110,8 @@ test.describe('Modul Manager: Smart Scheduling Builder (Roster Kerja Tim)', () =
       },
     });
 
-    // Harus ditolak dengan status 403 atau 404 (atau 419 jika CSRF dicek ketat)
-    expect([403, 404, 419]).toContain(response.status());
+    // Harus ditolak dengan status 403 atau 404
+    expect([403, 404]).toContain(response.status());
   });
 
 });

@@ -3,10 +3,20 @@
 namespace Tests\Unit\Services;
 
 use App\Http\Controllers\Employee\AttendanceController;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 class GeofencingHaversineTest extends TestCase
 {
+    #[TestWith([-6.176295, 100], '100.41 metres rounds down')]
+    #[TestWith([-6.176296, 101], '100.52 metres rounds up')]
+    public function test_distance_rounds_to_the_nearest_metre_at_the_office_boundary(float $latitude, int $metres): void
+    {
+        $distance = AttendanceController::calculateDistance(-6.175392, 106.827153, $latitude, 106.827153);
+
+        $this->assertSame($metres, $distance);
+    }
+
     /**
      * Test calculateDistance returns 0 when coordinates are identical.
      */

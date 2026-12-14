@@ -234,7 +234,7 @@ test.describe('Modul Master Shift: Skenario E2E Shift Template Admin', () => {
     });
 
     // Endpoint memastikan hak akses via ensureCompanyAccess() -> abort(404) jika bukan milik perusahaannya
-    expect([404, 403, 419]).toContain(response.status());
+    expect([404, 403]).toContain(response.status());
   });
 
   /**

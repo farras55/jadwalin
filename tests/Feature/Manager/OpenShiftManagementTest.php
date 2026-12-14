@@ -10,6 +10,7 @@ use App\Models\ShiftAssignment;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class OpenShiftManagementTest extends TestCase
@@ -86,6 +87,29 @@ class OpenShiftManagementTest extends TestCase
         $response->assertRedirect();
         $shift->refresh();
         $this->assertTrue((bool) $shift->is_open_shift);
+    }
+
+    #[TestWith(['09:59'], 'one minute in the past')]
+    #[TestWith(['10:00'], 'exactly now')]
+    public function test_new_open_shift_must_start_in_the_future(string $startTime): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-25 10:00:00'));
+
+        $response = $this->actingAs($this->manager)
+            ->from(route('manager.open-shifts.index'))
+            ->post(route('manager.open-shifts.broadcast'), [
+                'title' => 'Shift Tambahan',
+                'department_id' => $this->department->id,
+                'start_time' => '2026-11-25T'.$startTime,
+                'end_time' => '2026-11-25T15:00',
+                'quota' => 1,
+                'requires_approval' => true,
+            ]);
+
+        $response->assertRedirectToRoute('manager.open-shifts.index')
+            ->assertSessionHasErrors(['start_time' => 'Waktu mulai shift harus berada di masa mendatang.']);
+        $this->assertDatabaseCount('shifts', 0);
+        $this->assertDatabaseMissing('notifications', ['type' => 'open_shift_broadcast']);
     }
 
     /**

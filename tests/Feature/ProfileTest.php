@@ -127,6 +127,41 @@ class ProfileTest extends TestCase
         Storage::disk('public')->assertExists($user->profile_photo);
     }
 
+    public function test_profile_accepts_an_avatar_at_the_2048_kb_limit(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create();
+        $avatar = UploadedFile::fake()->image('avatar.jpg')->size(2048);
+
+        $response = $this->actingAs($user)->patch(route('profile.update'), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'profile_photo' => $avatar,
+        ]);
+
+        $response->assertSessionHasNoErrors()->assertRedirectToRoute('profile.edit');
+        Storage::disk('public')->assertExists($user->refresh()->profile_photo);
+    }
+
+    public function test_avatar_one_kb_over_limit_does_not_replace_the_current_photo(): void
+    {
+        Storage::fake('public');
+        $original = 'avatars/current.jpg';
+        Storage::disk('public')->put($original, 'original');
+        $user = User::factory()->create(['profile_photo' => $original]);
+        $avatar = UploadedFile::fake()->image('replacement.jpg')->size(2049);
+
+        $response = $this->actingAs($user)->patch(route('profile.update'), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'profile_photo' => $avatar,
+        ]);
+
+        $response->assertSessionHasErrors(['profile_photo' => 'Ukuran foto profil maksimal 2MB (2048 KB).']);
+        $this->assertSame($original, $user->refresh()->profile_photo);
+        Storage::disk('public')->assertExists($original);
+    }
+
     public function test_invalid_avatar_format_or_oversize_is_rejected(): void
     {
         Storage::fake('public');

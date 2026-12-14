@@ -479,6 +479,31 @@ class SmartSchedulingBuilderTest extends TestCase
         $responseGlobal->assertSee($dept2->name);
     }
 
+    public function test_same_start_and_end_date_generate_a_draft_for_one_day_only(): void
+    {
+        $company = $this->createCompany();
+        $department = $this->createDepartment($company);
+        $manager = $this->createManager($company, $department);
+        $this->createEmployee($company, $department, 'Staf Pagi');
+        $this->createTemplate($company, $department, 'Shift Pagi', '08:00:00', '16:00:00', 1);
+        $day = now()->next(CarbonInterface::MONDAY)->toDateString();
+
+        $response = $this->actingAs($manager)->post(route('manager.shifts.generate'), [
+            'department_id' => $department->id,
+            'start_date' => $day,
+            'end_date' => $day,
+        ]);
+
+        $response->assertRedirect()->assertSessionHas('success');
+        $this->assertDatabaseCount('shifts', 1);
+        $this->assertDatabaseHas('shifts', [
+            'department_id' => $department->id,
+            'start_time' => $day.' 08:00:00',
+            'end_time' => $day.' 16:00:00',
+            'status' => 'draft',
+        ]);
+    }
+
     /**
      * Skenario 8 (Revisi): Auto scheduling dengan konfigurasi kebutuhan kustom kuota dan rentang tanggal dinamis
      */

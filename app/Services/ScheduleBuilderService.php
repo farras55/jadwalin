@@ -922,26 +922,42 @@ class ScheduleBuilderService
             $rangeStart = $startDate->copy()->startOfDay();
             $rangeEnd = $endDate->copy()->endOfDay();
 
+            $drafts = Shift::where('company_id', $companyId)
+                ->whereIn('department_id', $departmentIds)
+                ->where('status', 'draft')
+                ->whereBetween('start_time', [$rangeStart, $rangeEnd])
+                ->orderBy('id')->lockForUpdate()->get(['id', 'department_id', 'start_time']);
+
+            if ($drafts->isEmpty()) {
+                return 0;
+            }
+
             if ($overwritePublished) {
+                $replacementDays = $drafts->mapWithKeys(fn (Shift $shift) => [
+                    $shift->department_id.'|'.$shift->start_time->toDateString() => true,
+                ]);
                 $oldPublishedIds = Shift::where('company_id', $companyId)
                     ->whereIn('department_id', $departmentIds)
                     ->where('status', 'published')
                     ->whereBetween('start_time', [$rangeStart, $rangeEnd])
-                    ->pluck('id');
+                    ->orderBy('id')->lockForUpdate()->get(['id', 'department_id', 'start_time'])
+                    ->filter(fn (Shift $shift) => $replacementDays->has($shift->department_id.'|'.$shift->start_time->toDateString()))
+                    ->modelKeys();
 
-                if ($oldPublishedIds->isNotEmpty()) {
-                    $oldPublishedIds->chunk(500)->each(function ($chunk) {
-                        ShiftAssignment::whereIn('shift_id', $chunk)->delete();
-                        Shift::whereIn('id', $chunk)->delete();
-                    });
+                foreach (array_chunk($oldPublishedIds, 500) as $ids) {
+                    $assignments = ShiftAssignment::whereIn('shift_id', $ids)->orderBy('id')
+                        ->lockForUpdate()->get(['id', 'clock_in_time', 'clock_out_time', 'status']);
+                    if ($assignments->contains(fn (ShiftAssignment $assignment) => $assignment->clock_in_time !== null
+                        || $assignment->clock_out_time !== null
+                        || in_array($assignment->status, ['present', 'late', 'completed'], true))) {
+                        throw new \DomainException('Penerbitan dibatalkan. Jadwal yang akan ditimpa sudah memiliki presensi. Pilih periode lain atau pertahankan jadwal lama.');
+                    }
+                    ShiftAssignment::whereIn('shift_id', $ids)->delete();
+                    Shift::whereIn('id', $ids)->delete();
                 }
             }
 
-            return Shift::where('company_id', $companyId)
-                ->whereIn('department_id', $departmentIds)
-                ->where('status', 'draft')
-                ->whereBetween('start_time', [$rangeStart, $rangeEnd])
-                ->update(['status' => 'published']);
+            return Shift::whereKey($drafts->modelKeys())->update(['status' => 'published']);
         });
     }
 

@@ -287,7 +287,7 @@
                     <button type="button" @click="showPublishModal = true; publishScope = 'all'"
                             class="text-xs font-semibold px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition flex items-center gap-1.5">
                         <i data-lucide="send" class="h-3.5 w-3.5"></i>
-                        <span>Terbitkan Semua ({{ $totalCompanyDraftShifts }})</span>
+                        <span>Opsi Penerbitan ({{ $totalCompanyDraftShifts }})</span>
                     </button>
                 </div>
             </div>
@@ -661,6 +661,7 @@
                             </div>
                         </div>
 
+                        <p class="text-xs text-slate-600">Untuk jadwal satu hari, pilih tanggal awal dan akhir yang sama.</p>
                         {{-- Mode Selector: Rutin (Cepat) vs Kustom Shift --}}
                         <div class="flex items-center bg-white p-1 rounded-xl border border-slate-200/80 shadow-card">
                             <button type="button" @click="buildMode = 'quick'"
@@ -1043,7 +1044,7 @@
                             </p>
                             <label class="flex items-center gap-2 text-xs text-amber-950 cursor-pointer">
                                 <input type="radio" name="overwrite_published" value="1" x-model="overwriteMode" class="text-emerald-600 focus:ring-emerald-500">
-                                <span>Timpa &amp; Gantikan Jadwal Lama (Direkomendasikan)</span>
+                                <span>Timpa jadwal pada tanggal dan departemen yang memiliki draf. Jika ada presensi pada jadwal tersebut, penerbitan dibatalkan.</span>
                             </label>
                             <label class="flex items-center gap-2 text-xs text-amber-950 cursor-pointer mt-1">
                                 <input type="radio" name="overwrite_published" value="0" x-model="overwriteMode" class="text-amber-600 focus:ring-amber-500">
@@ -1233,6 +1234,7 @@
                                     ];
                                 @endphp
                                 <div class="rounded-xl border border-slate-200/80 bg-white p-3 shadow-card hover:shadow-md hover:border-indigo-400 transition duration-150 relative overflow-hidden group cursor-pointer"
+                                     data-shift-id="{{ $shift->id }}"
                                      style="border-left: 4px solid {{ $templateColor }};"
                                      @click="openEditModal({{ Js::from($shiftPayload) }})">
                                     

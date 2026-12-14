@@ -317,13 +317,17 @@ class ShiftController extends Controller
 
         $overwritePublished = $request->boolean('overwrite_published');
 
-        $publishedCount = $builder->publishWeeklyRoster(
-            $user->company_id,
-            $targetDeptIds,
-            $startDate,
-            $endDate,
-            $overwritePublished
-        );
+        try {
+            $publishedCount = $builder->publishWeeklyRoster(
+                $user->company_id,
+                $targetDeptIds,
+                $startDate,
+                $endDate,
+                $overwritePublished
+            );
+        } catch (\DomainException $exception) {
+            return back()->with('warning', $exception->getMessage());
+        }
 
         $primaryDeptId = $targetDeptIds[0] ?? $user->department_id;
 
