@@ -644,7 +644,7 @@ class SmartSchedulingBuilderTest extends TestCase
         $emp2 = $this->createEmployee($company, $department, 'Staf Kedua');
         $emp3 = $this->createEmployee($company, $department, 'Staf Ketiga');
 
-        $shiftDate = now()->startOfWeek(CarbonInterface::MONDAY);
+        $shiftDate = now()->addWeek()->startOfWeek(CarbonInterface::MONDAY);
         $shift = Shift::create([
             'company_id' => $company->id,
             'department_id' => $department->id,
@@ -715,7 +715,7 @@ class SmartSchedulingBuilderTest extends TestCase
 
         $emp1 = $this->createEmployee($company, $department, 'Staf Alpha');
 
-        $shiftDate = now()->startOfWeek(CarbonInterface::MONDAY);
+        $shiftDate = now()->addWeek()->startOfWeek(CarbonInterface::MONDAY);
         $shift = Shift::create([
             'company_id' => $company->id,
             'department_id' => $department->id,
