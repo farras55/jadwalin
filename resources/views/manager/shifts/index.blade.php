@@ -1220,6 +1220,7 @@
                                     $assignedCount = $shift->shiftAssignments->count();
                                     $isFull = $assignedCount >= $shift->quota;
                                     $isDraft = $shift->status === 'draft';
+                                    $isPast = $shift->hasEnded($timezone ?? null);
                                     $shiftPayload = [
                                         'id' => $shift->id,
                                         'title' => $shift->title,
@@ -1228,12 +1229,13 @@
                                         'end_time' => $shift->end_time->format('H:i'),
                                         'quota' => $shift->quota,
                                         'status' => $shift->status,
+                                        'is_past' => $isPast,
                                         'assigned_user_ids' => $shift->shiftAssignments->pluck('user_id')->values()->toArray(),
                                         'update_url' => route('manager.shifts.update', $shift->id),
                                         'delete_url' => route('manager.shifts.destroy', $shift->id),
                                     ];
                                 @endphp
-                                <div class="rounded-xl border border-slate-200/80 bg-white p-3 shadow-card hover:shadow-md hover:border-indigo-400 transition duration-150 relative overflow-hidden group cursor-pointer"
+                                <div class="rounded-xl border border-slate-200/80 bg-white p-3 shadow-card hover:shadow-md {{ $isPast ? 'hover:border-slate-300 opacity-90' : 'hover:border-indigo-400' }} transition duration-150 relative overflow-hidden group cursor-pointer"
                                      data-shift-id="{{ $shift->id }}"
                                      style="border-left: 4px solid {{ $templateColor }};"
                                      @click="openEditModal({{ Js::from($shiftPayload) }})">
@@ -1251,8 +1253,9 @@
                                             <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-md {{ $isDraft ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800' }}">
                                                 {{ $shift->status }}
                                             </span>
-                                            <button type="button" class="h-5 w-5 rounded-md flex items-center justify-center text-slate-500 hover:text-indigo-600">
-                                                <i data-lucide="edit-3" class="h-3 w-3"></i>
+                                            <button type="button" class="h-5 w-5 rounded-md flex items-center justify-center {{ $isPast ? 'text-slate-400' : 'text-slate-500 hover:text-indigo-600' }}"
+                                                    title="{{ $isPast ? 'Shift sudah terlewat (tidak dapat diedit)' : 'Edit shift' }}">
+                                                <i data-lucide="{{ $isPast ? 'lock' : 'edit-3' }}" class="h-3 w-3"></i>
                                             </button>
                                         </div>
                                     </div>
@@ -1345,7 +1348,7 @@
                                 <i data-lucide="calendar-clock" class="h-5 w-5"></i>
                             </div>
                             <div>
-                                <h3 class="text-sm font-bold text-slate-900">Edit Shift Kerja</h3>
+                                <h3 class="text-sm font-bold text-slate-900" x-text="editingShift.is_past ? 'Detail Shift Kerja (Sudah Terlewat)' : 'Edit Shift Kerja'">Edit Shift Kerja</h3>
                                 <p class="text-xs text-slate-500" x-text="editingShift.date_formatted"></p>
                             </div>
                         </div>
@@ -1357,6 +1360,14 @@
 
                     {{-- Form Body --}}
                     <div class="p-5 sm:p-6 overflow-y-auto flex-1 space-y-4">
+                        <div x-show="editingShift.is_past" x-cloak
+                             class="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800">
+                            <i data-lucide="lock" class="h-4 w-4 text-amber-600 shrink-0 mt-0.5"></i>
+                            <p class="font-medium">
+                                Jadwal shift ini sudah terlewat sehingga tidak dapat diedit atau dihapus. Anda hanya dapat melihat detail penugasannya.
+                            </p>
+                        </div>
+
                         <form method="POST" :action="editingShift.update_url" id="edit-shift-form">
                             @csrf
                             @method('PUT')
@@ -1366,13 +1377,13 @@
                                     <label class="block text-xs font-bold text-slate-900 mb-1.5">
                                         Nama Shift <span class="text-red-500">*</span>
                                     </label>
-                                    <input type="text" name="title" x-model="editingShift.title" required
-                                           class="w-full text-xs font-semibold px-3 py-2 bg-slate-50 border border-slate-200/80 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:bg-white transition">
+                                    <input type="text" name="title" x-model="editingShift.title" required :disabled="editingShift.is_past"
+                                           class="w-full text-xs font-semibold px-3 py-2 bg-slate-50 border border-slate-200/80 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:bg-white disabled:opacity-60 disabled:cursor-not-allowed transition">
                                 </div>
                                 <div>
                                     <label class="block text-xs font-bold text-slate-900 mb-1.5">Status</label>
-                                    <select name="status" x-model="editingShift.status"
-                                            class="w-full text-xs font-semibold px-3 py-2 bg-slate-50 border border-slate-200/80 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:bg-white transition">
+                                    <select name="status" x-model="editingShift.status" :disabled="editingShift.is_past"
+                                            class="w-full text-xs font-semibold px-3 py-2 bg-slate-50 border border-slate-200/80 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:bg-white disabled:opacity-60 disabled:cursor-not-allowed transition">
                                         <option value="draft">Draf (Draft)</option>
                                         <option value="published">Terbit (Published)</option>
                                     </select>
@@ -1382,23 +1393,23 @@
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
                                 <div>
                                     <label class="block text-xs font-bold text-slate-900 mb-1.5">Jam Mulai <span class="text-red-500">*</span></label>
-                                    <input type="time" name="start_time" x-model="editingShift.start_time" required
-                                           class="w-full text-xs font-semibold px-3 py-2 bg-slate-50 border border-slate-200/80 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:bg-white transition">
+                                    <input type="time" name="start_time" x-model="editingShift.start_time" required :disabled="editingShift.is_past"
+                                           class="w-full text-xs font-semibold px-3 py-2 bg-slate-50 border border-slate-200/80 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:bg-white disabled:opacity-60 disabled:cursor-not-allowed transition">
                                 </div>
                                 <div>
                                     <label class="block text-xs font-bold text-slate-900 mb-1.5">Jam Selesai <span class="text-red-500">*</span></label>
-                                    <input type="time" name="end_time" x-model="editingShift.end_time" required
-                                           class="w-full text-xs font-semibold px-3 py-2 bg-slate-50 border border-slate-200/80 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:bg-white transition">
+                                    <input type="time" name="end_time" x-model="editingShift.end_time" required :disabled="editingShift.is_past"
+                                           class="w-full text-xs font-semibold px-3 py-2 bg-slate-50 border border-slate-200/80 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:bg-white disabled:opacity-60 disabled:cursor-not-allowed transition">
                                 </div>
                                 <div>
                                     <label class="block text-xs font-bold text-slate-900 mb-1.5">Kuota Staf <span class="text-red-500">*</span></label>
                                     <div class="flex items-center border border-slate-200/80 rounded-xl bg-slate-50 overflow-hidden">
-                                        <button type="button" @click="if (editingShift.quota > 1) editingShift.quota--"
-                                                class="px-2.5 py-2 text-xs font-bold text-slate-500 hover:bg-slate-200 transition">-</button>
-                                        <input type="number" name="quota" x-model.number="editingShift.quota" min="1" max="50" required
-                                               class="w-full text-center text-xs font-bold text-slate-900 bg-transparent focus:outline-none py-2">
-                                        <button type="button" @click="editingShift.quota++"
-                                                class="px-2.5 py-2 text-xs font-bold text-slate-500 hover:bg-slate-200 transition">+</button>
+                                        <button type="button" :disabled="editingShift.is_past" @click="if (!editingShift.is_past && editingShift.quota > 1) editingShift.quota--"
+                                                class="px-2.5 py-2 text-xs font-bold text-slate-500 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed transition">-</button>
+                                        <input type="number" name="quota" x-model.number="editingShift.quota" min="1" max="50" required :disabled="editingShift.is_past"
+                                               class="w-full text-center text-xs font-bold text-slate-900 bg-transparent focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed py-2">
+                                        <button type="button" :disabled="editingShift.is_past" @click="if (!editingShift.is_past) editingShift.quota++"
+                                                class="px-2.5 py-2 text-xs font-bold text-slate-500 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed transition">+</button>
                                     </div>
                                 </div>
                             </div>
@@ -1425,11 +1436,11 @@
                                         <input type="text" x-model="searchStaff" placeholder="Cari nama karyawan..."
                                                class="w-full text-xs pl-8 pr-3 py-1.5 bg-white border border-slate-200/80 rounded-xl text-slate-900 focus:outline-none focus:ring-1 focus:ring-indigo-600">
                                     </div>
-                                    <button type="button" @click="autoFillQuota()"
+                                    <button type="button" x-show="!editingShift.is_past" @click="autoFillQuota()"
                                             class="text-[10px] font-bold px-2.5 py-1.5 rounded-xl border border-slate-200/80 bg-white hover:bg-indigo-50 text-indigo-600 transition shrink-0">
                                         Pilih Sesuai Kuota
                                     </button>
-                                    <button type="button" @click="clearStaff()"
+                                    <button type="button" x-show="!editingShift.is_past" @click="clearStaff()"
                                             class="text-[10px] font-bold px-2.5 py-1.5 rounded-xl border border-slate-200/80 bg-white hover:bg-red-50 text-red-600 transition shrink-0">
                                         Reset
                                     </button>
@@ -1438,14 +1449,18 @@
                                 <div class="max-h-52 overflow-y-auto space-y-1.5 pr-1 border border-slate-200/80 rounded-xl p-2 bg-white">
                                     <template x-for="staff in filteredStaff()" :key="staff.id">
                                         <div @click="toggleStaff(staff.id)"
-                                             class="flex items-center justify-between p-2 rounded-xl border transition cursor-pointer"
-                                             :class="isStaffAssigned(staff.id) ? 'border-indigo-600 bg-indigo-50/70' : 'border-slate-100 hover:border-slate-200/80 hover:bg-slate-50'">
+                                             class="flex items-center justify-between p-2 rounded-xl border transition"
+                                             :class="[
+                                                editingShift.is_past ? 'cursor-default opacity-80' : 'cursor-pointer',
+                                                isStaffAssigned(staff.id) ? 'border-indigo-600 bg-indigo-50/70' : 'border-slate-100 hover:border-slate-200/80 hover:bg-slate-50'
+                                             ]">
                                             <div class="flex items-center gap-2.5 truncate">
                                                 <input type="checkbox" name="assigned_user_ids[]" :value="staff.id"
                                                        :checked="isStaffAssigned(staff.id)"
+                                                       :disabled="editingShift.is_past"
                                                        @click.stop
                                                        @change="toggleStaff(staff.id)"
-                                                       class="rounded border-slate-200/80 text-indigo-600 focus:ring-indigo-600 h-3.5 w-3.5">
+                                                       class="rounded border-slate-200/80 text-indigo-600 focus:ring-indigo-600 disabled:opacity-60 h-3.5 w-3.5">
                                                 <div class="h-6 w-6 rounded-full bg-indigo-600 text-white flex items-center justify-center text-[10px] font-bold shrink-0"
                                                      x-text="staff.initials">
                                                 </div>
@@ -1475,18 +1490,21 @@
 
                     {{-- Footer Modal --}}
                     <div class="px-5 py-3.5 border-t border-slate-200/80 flex items-center justify-between gap-3 bg-slate-50/70 shrink-0">
-                        <button type="button" @click="confirmDelete()"
-                                class="px-3.5 py-2 text-xs font-bold rounded-xl border border-red-200 text-red-600 hover:bg-red-50 transition flex items-center gap-1.5">
-                            <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
-                            <span>Hapus Shift</span>
-                        </button>
+                        <div>
+                            <button type="button" x-show="!editingShift.is_past" @click="confirmDelete()"
+                                    class="px-3.5 py-2 text-xs font-bold rounded-xl border border-red-200 text-red-600 hover:bg-red-50 transition flex items-center gap-1.5">
+                                <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+                                <span>Hapus Shift</span>
+                            </button>
+                        </div>
 
                         <div class="flex items-center gap-2">
                             <button type="button" @click="closeEditModal()"
-                                    class="px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-200/80 text-slate-500 hover:bg-white transition">
+                                    class="px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-200/80 text-slate-500 hover:bg-white transition"
+                                    x-text="editingShift.is_past ? 'Tutup' : 'Batal'">
                                 Batal
                             </button>
-                            <button type="submit" form="edit-shift-form"
+                            <button type="submit" form="edit-shift-form" x-show="!editingShift.is_past"
                                     class="px-4 py-2 text-xs font-bold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition flex items-center gap-1.5">
                                 <i data-lucide="check" class="h-3.5 w-3.5"></i>
                                 <span>Simpan Perubahan</span>
@@ -1512,6 +1530,7 @@
                     end_time: '16:00',
                     quota: 1,
                     status: 'draft',
+                    is_past: false,
                     assigned_user_ids: [],
                     update_url: '',
                     delete_url: '',
@@ -1541,6 +1560,9 @@
                     this.showEditModal = false;
                 },
                 toggleStaff(id) {
+                    if (this.editingShift.is_past) {
+                        return;
+                    }
                     const idx = this.editingShift.assigned_user_ids.indexOf(id);
                     if (idx > -1) {
                         this.editingShift.assigned_user_ids.splice(idx, 1);

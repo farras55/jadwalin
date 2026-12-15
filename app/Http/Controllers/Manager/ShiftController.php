@@ -188,6 +188,7 @@ class ShiftController extends Controller
         }
 
         return view('manager.shifts.index', [
+            'timezone' => $timezone,
             'isGlobalManager' => $isGlobalManager,
             'departments' => $allDepartments,
             'currentDepartment' => $currentDepartment,
@@ -437,6 +438,14 @@ class ShiftController extends Controller
             abort(403, 'Anda tidak memiliki hak akses mengubah shift departemen ini.');
         }
 
+        // 3. Cegah pengeditan jika waktu shift sudah terlewat
+        if ($shift->hasEnded($timezone)) {
+            return redirect()->back()->with('error', sprintf(
+                'Shift "%s" tidak dapat diedit karena jadwal shift sudah terlewat.',
+                $shift->title
+            ));
+        }
+
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:100'],
             'start_time' => ['required', 'date_format:H:i'],
@@ -575,6 +584,14 @@ class ShiftController extends Controller
 
         if (! $user->is_global_manager && (int) $shift->department_id !== (int) $user->department_id) {
             abort(403, 'Anda tidak memiliki hak akses menghapus shift departemen ini.');
+        }
+
+        $timezone = $user->company?->timezone ?? 'Asia/Jakarta';
+        if ($shift->hasEnded($timezone)) {
+            return redirect()->back()->with('error', sprintf(
+                'Shift "%s" tidak dapat dihapus karena jadwal shift sudah terlewat.',
+                $shift->title
+            ));
         }
 
         $title = $shift->title;

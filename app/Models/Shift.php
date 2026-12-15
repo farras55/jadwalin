@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\Auditable;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -63,5 +64,19 @@ class Shift extends Model
     public function openShiftClaims(): HasMany
     {
         return $this->hasMany(OpenShiftClaim::class);
+    }
+
+    /**
+     * Cek apakah waktu selesai shift sudah terlewat.
+     */
+    public function hasEnded(?string $timezone = null): bool
+    {
+        $tz = $timezone ?? $this->company?->timezone ?? config('app.timezone', 'Asia/Jakarta');
+        $rawEndTime = $this->getRawOriginal('end_time');
+        $endTime = $rawEndTime
+            ? Carbon::parse($rawEndTime, $tz)
+            : $this->end_time->copy()->setTimezone($tz);
+
+        return $endTime->lte(Carbon::now($tz));
     }
 }
